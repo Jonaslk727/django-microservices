@@ -2,10 +2,10 @@ import requests
 
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-
-
+ 
+# Environment variable for the catalog service URL
 import os
-
+# Get the catalog service URL from the environment variable, defaulting to localhost if not set
 CATALOG_SERVICE_URL = os.getenv(
     "CATALOG_SERVICE_URL",
     "http://127.0.0.1:8001"
