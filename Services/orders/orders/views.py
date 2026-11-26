@@ -4,7 +4,12 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 
-CATALOG_SERVICE_URL = "http://127.0.0.1:8001"
+import os
+
+CATALOG_SERVICE_URL = os.getenv(
+    "CATALOG_SERVICE_URL",
+    "http://127.0.0.1:8001"
+)
 
 
 @api_view(["POST"])
