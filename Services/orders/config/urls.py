@@ -17,6 +17,10 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from orders import views
+
+# URLs for the orders service (create_order)
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('orders/', views.create_order, name='create_order'),
 ]
