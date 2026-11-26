@@ -6,7 +6,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY services/catalog/ .
+COPY Services/catalog/ .
 
 EXPOSE 8001
 

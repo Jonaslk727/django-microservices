@@ -7,7 +7,7 @@ COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY services/orders/ .
+COPY Services/orders/ .
 
 EXPOSE 8002
 
