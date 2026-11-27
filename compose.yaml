@@ -8,6 +8,8 @@ services:
       - "8001:8001"
     environment:
       - DEBUG=1
+    networks:
+      - microservices
 
   orders:
     build:
@@ -20,3 +22,35 @@ services:
       - DEBUG=1
     depends_on:
       - catalog
+    networks:
+      - microservices
+
+  users:
+    build:
+      context: .
+      dockerfile: Services/users/Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - DEBUG=1
+    networks:
+      - microservices
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost
+    depends_on:
+      - catalog
+      - orders
+      - users
+    networks:
+      - microservices
+
+networks:
+  microservices:
+    driver: bridge
