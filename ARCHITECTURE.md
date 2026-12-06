@@ -382,3 +382,29 @@ This architecture provides:
 ✅ **Easy Testing** - Services can be tested in isolation
 ✅ **Future-Proof** - Easy to migrate from in-memory to database
 ✅ **Developer-Friendly** - Clear structure and patterns
+
+## Orders-to-Catalog Resilience
+
+Orders calls Catalog synchronously when creating an order. The outbound request
+is implemented in `Services/orders/orders/resilience.py` and is used by the
+order view.
+
+- **Timeout:** Each Catalog GET uses a 0.5-second connect timeout and a
+  1-second read timeout. These apply to each attempt, not to the total request
+  including retries.
+- **Retries:** The HTTP adapter retries GET requests up to two times for
+  connection/read failures and HTTP 502, 503, or 504 responses, with backoff.
+  Writes are not retried. A Catalog 404 remains an order API 404.
+- **Circuit breaker:** After three failed Catalog calls, further calls return
+  HTTP 503 for 15 seconds. Then one half-open probe is allowed; success closes
+  the breaker, while another failure opens it again. Network errors and
+  upstream 5xx responses count as failures; upstream 4xx responses do not.
+
+The implementation reuses the existing synchronous `requests` client and does
+not add dependencies. It prevents requests from waiting indefinitely, retries
+transient failures, and stops repeatedly contacting an unhealthy Catalog.
+
+Retries can increase worst-case response time and load. The circuit breaker is
+process-local, so each Orders worker or replica has independent state. This is
+a simple fit for the current project; a strict end-to-end deadline or a shared
+cross-replica breaker would require additional infrastructure.

@@ -1,13 +1,7 @@
-import requests
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .repository import OrderRepository
-import os
-
-CATALOG_SERVICE_URL = os.getenv(
-    "CATALOG_SERVICE_URL",
-    "http://127.0.0.1:8001"
-)
+from .resilience import CatalogUnavailable, catalog_client
 
 repository = OrderRepository()
 
@@ -34,24 +28,17 @@ def get_orders(request):
             )
 
         try:
-            response = requests.get(
-                f"{CATALOG_SERVICE_URL}/products/{product_id}/",
-                timeout=3,
-            )
-
-            if response.status_code == 404:
-                return Response(
-                    {"error": "Product does not exist"},
-                    status=404,
-                )
-
-            response.raise_for_status()
-            product = response.json()
-
-        except requests.RequestException:
+            product = catalog_client.get_product(product_id)
+        except CatalogUnavailable:
             return Response(
                 {"error": "Catalog Service is unavailable"},
                 status=503,
+            )
+
+        if product is None:
+            return Response(
+                {"error": "Product does not exist"},
+                status=404,
             )
 
         order = repository.create(
