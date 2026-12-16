@@ -67,7 +67,7 @@ class CircuitBreaker:
         with self._lock:
             self._failure_count += 1
             if is_probe or self._failure_count >= self.failure_threshold:
-                self._opened_at = time.monotonic() # opens sercut breaker
+                self._opened_at = time.monotonic() # opens Circuit Breaker
 
     def _record_success(self):
         with self._lock:
@@ -121,7 +121,6 @@ class CatalogClient:
             session.mount("http://", adapter)
             session.mount("https://", adapter)
             self._thread_local.session = session
-
         return session
 
 

@@ -41,24 +41,27 @@ class CatalogResilienceTests(SimpleTestCase):
         self.assertEqual(retry.allowed_methods, frozenset({"GET"}))
 
     def test_breaker_opens_after_failures_and_recovers_on_probe(self):
+        # Simulate a circuit breaker that opens after 2 failures and recovers after 5 seconds
         breaker = CircuitBreaker(failure_threshold=2, reset_timeout=5)
         failing_call = Mock(side_effect=requests.ConnectionError)
 
+        # First two calls should fail and open the circuit breaker
         with patch("orders.resilience.time.monotonic", return_value=10):
             for _ in range(2):
                 with self.assertRaises(requests.ConnectionError):
                     breaker.call(failing_call)
 
+            # The third call should raise CatalogUnavailable
             with self.assertRaises(CatalogUnavailable):
                 breaker.call(failing_call)
 
         with patch("orders.resilience.time.monotonic", return_value=16):
-            self.assertEqual(breaker.call(lambda: "recovered"), "recovered")
+            self.assertEqual(breaker.call(lambda: "recovered"), "recovered") # passes through a lambda function that returns "recovered" if the circuit breaker is closed
 
     def test_client_error_does_not_open_breaker(self):
         breaker = CircuitBreaker(failure_threshold=1, reset_timeout=5)
         error = HTTPError(response=Mock(status_code=400))
-
+        
         with self.assertRaises(HTTPError):
             breaker.call(Mock(side_effect=error))
 
